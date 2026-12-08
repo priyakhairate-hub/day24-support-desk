@@ -101,6 +101,7 @@ def answer_order_question(question):
 
 # ---------------------------------------------------------------- Milestone 4 · cache and cost
 STATS = {"model_calls": 0, "cache_hits": 0, "cost": 0.0}
+CACHE = {}
 
 
 def answer(question):
@@ -112,7 +113,12 @@ def answer(question):
       (usage["in"] * PRICES["in"] + usage["out"] * PRICES["out"]) / 1_000_000 rupees.
       (Hint: the best place to count this is inside call_llm.)
     """
-    raise NotImplementedError("Milestone 4")
+    key = " ".join(question.lower().split())
+    if key in CACHE:
+        STATS["cache_hits"] += 1
+        return CACHE[key]
+    CACHE[key] = answer_order_question(question)
+    return CACHE[key]
 
 
 def stats():
