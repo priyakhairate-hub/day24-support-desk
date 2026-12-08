@@ -1,0 +1,83 @@
+"""Brightmart Support Desk v0. YOU build this file, one milestone at a time.
+
+Each function says WHAT it must do. HOW you write it is up to you: for or while,
+helper functions, any style. The tests check only the outcome.
+Always call the model as llm.chat(...) (not "from llm import chat"), so the tests can stand in for it.
+"""
+import json
+import time
+
+import llm
+import orders
+
+PRICES = {"in": 15, "out": 60}          # rupees per 1 million tokens (small-model)
+ORDER_TOOL = {
+    "name": "get_order",
+    "description": "Look up a Brightmart order by its id, for example BM-1042",
+    "parameters": {"type": "object", "properties": {"order_id": {"type": "string"}}, "required": ["order_id"]},
+}
+TRIAGE_PROMPT = open("prompts/triage_v1.txt", encoding="utf-8").read()
+
+
+class ServiceBusy(Exception):
+    """Raised when the model is still timing out after 3 tries."""
+
+
+# ---------------------------------------------------------------- Milestone 1 · reliable model call
+def call_llm(messages, tools=None):
+    """Call llm.chat(messages, tools=tools, temperature=0) and return its reply.
+
+    - If it raises llm.LLMTimeout, wait and try again: 3 tries in total.
+      Wait 0.5 s before the 2nd try and 1 s before the 3rd (double each time). Use time.sleep.
+    - After 3 timeouts, raise ServiceBusy.
+    - Any other error is a real bug: let it go up straight away, do not retry it.
+    """
+    raise NotImplementedError("Milestone 1")
+
+
+# ---------------------------------------------------------------- Milestone 2 · triage a ticket
+def triage(ticket):
+    """Return {"category": ..., "urgency": ..., "summary": ...} for one ticket.
+
+    - Ask the model with call_llm: system message = TRIAGE_PROMPT, user message = the ticket.
+    - The reply's "content" holds JSON, but it may be wrapped in ```json fences or have a sentence before it.
+    - category must be one of llm.CATEGORIES; anything else becomes "other".
+    - urgency must be 1, 2 or 3; a bigger number becomes 3, a smaller one 1, a missing or bad value 2.
+    - summary is at most 120 characters.
+    - If there is no JSON you can read, return {"category": "other", "urgency": 2, "summary": first 120 characters of the ticket}.
+    """
+    raise NotImplementedError("Milestone 2")
+
+
+# ---------------------------------------------------------------- Milestone 3 · answer order questions with a tool
+def answer_order_question(question):
+    """Answer a customer's question, looking up their order when the model asks for it.
+
+    - Call call_llm with the user's question and tools=[ORDER_TOOL].
+    - If the reply has a "tool_call" for get_order, run orders.get_order(order_id).
+      Send the result back to the model as a message {"role": "tool", "name": "get_order", "content": <JSON text>}
+      (for an unknown order send {"error": "not found", "order_id": ...}), call the model again, return its content.
+    - If there is no tool call, return the reply's content.
+    """
+    raise NotImplementedError("Milestone 3")
+
+
+# ---------------------------------------------------------------- Milestone 4 · cache and cost
+STATS = {"model_calls": 0, "cache_hits": 0, "cost": 0.0}
+
+
+def answer(question):
+    """Like answer_order_question, but the same question is answered from a cache.
+
+    - Two questions are the same if they match after lower-casing and collapsing spaces.
+    - A cache hit makes no model call and adds 1 to STATS["cache_hits"].
+    - Every successful model reply adds 1 to STATS["model_calls"] and its cost to STATS["cost"]:
+      (usage["in"] * PRICES["in"] + usage["out"] * PRICES["out"]) / 1_000_000 rupees.
+      (Hint: the best place to count this is inside call_llm.)
+    """
+    raise NotImplementedError("Milestone 4")
+
+
+def stats():
+    """Return a copy of STATS."""
+    return dict(STATS)

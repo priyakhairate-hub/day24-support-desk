@@ -1,0 +1,32 @@
+name: NxtReady evaluation
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  checks: write
+jobs:
+  evaluate:
+    # the course template itself is not evaluated, only students' copies
+    if: github.repository != 'priyakhairate-hub/fde-day24-support-desk'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # the evaluator reads your commit history
+      - name: Get the evaluator (hidden tests)
+        uses: actions/checkout@v4
+        with:
+          repository: priyakhairate-hub/fde-evals
+          ssh-key: ${{ secrets.EVALS_KEY }}
+          path: .evals
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -q pytest==8.3.3 ruff==0.6.9
+      - name: Evaluate and post the score
+        run: python .evals/grade.py day24
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
