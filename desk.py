@@ -59,7 +59,21 @@ def triage(ticket):
     - summary is at most 120 characters.
     - If there is no JSON you can read, return {"category": "other", "urgency": 2, "summary": first 120 characters of the ticket}.
     """
-    raise NotImplementedError("Milestone 2")
+    reply = call_llm([{"role": "system", "content": TRIAGE_PROMPT}, {"role": "user", "content": ticket}])
+    text = reply.get("content") or ""
+    start, end = text.find("{"), text.rfind("}")
+    try:
+        data = json.loads(text[start:end + 1]) if start != -1 and end > start else None
+    except json.JSONDecodeError:
+        data = None
+    if not isinstance(data, dict):
+        return {"category": "other", "urgency": 2, "summary": ticket[:120]}
+    category = data.get("category") if data.get("category") in llm.CATEGORIES else "other"
+    try:
+        urgency = min(3, max(1, int(data.get("urgency"))))
+    except (TypeError, ValueError):
+        urgency = 2
+    return {"category": category, "urgency": urgency, "summary": str(data.get("summary", ""))[:120]}
 
 
 # ---------------------------------------------------------------- Milestone 3 · answer order questions with a tool
