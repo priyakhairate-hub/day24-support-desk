@@ -86,7 +86,17 @@ def answer_order_question(question):
       (for an unknown order send {"error": "not found", "order_id": ...}), call the model again, return its content.
     - If there is no tool call, return the reply's content.
     """
-    raise NotImplementedError("Milestone 3")
+    messages = [{"role": "user", "content": question}]
+    reply = call_llm(messages, tools=[ORDER_TOOL])
+    call = reply.get("tool_call")
+    if not call or call.get("name") != "get_order":
+        return reply.get("content")
+    order_id = call["arguments"]["order_id"]
+    order = orders.get_order(order_id)
+    result = order if order else {"error": "not found", "order_id": order_id}
+    messages.append({"role": "assistant", "content": None, "tool_call": call})
+    messages.append({"role": "tool", "name": "get_order", "content": json.dumps(result)})
+    return call_llm(messages).get("content")
 
 
 # ---------------------------------------------------------------- Milestone 4 · cache and cost
