@@ -32,7 +32,20 @@ def call_llm(messages, tools=None):
     - After 3 timeouts, raise ServiceBusy.
     - Any other error is a real bug: let it go up straight away, do not retry it.
     """
-    raise NotImplementedError("Milestone 1")
+    delay = 0.5
+    for attempt in range(3):
+        try:
+            reply = llm.chat(messages, tools=tools, temperature=0)
+        except llm.LLMTimeout:
+            if attempt == 2:
+                raise ServiceBusy("model still timing out after 3 tries")
+            time.sleep(delay)
+            delay *= 2
+            continue
+        STATS["model_calls"] += 1
+        u = reply.get("usage") or {}
+        STATS["cost"] += (u.get("in", 0) * PRICES["in"] + u.get("out", 0) * PRICES["out"]) / 1_000_000
+        return reply
 
 
 # ---------------------------------------------------------------- Milestone 2 · triage a ticket
